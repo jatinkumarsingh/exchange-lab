@@ -27,6 +27,7 @@ cd /app/packages/db
 npx prisma db push
 cd /app
 node /app/packages/db/render-init.mjs
+node /app/packages/db/seed-market-history.mjs
 
 pids=()
 start() {
