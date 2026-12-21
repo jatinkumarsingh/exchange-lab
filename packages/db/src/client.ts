@@ -9,8 +9,10 @@ config({ quiet: true });
 config({ path: join(process.cwd(), ".env") });
 
 const prismaClientSingleton = () => {
+  const poolMax = Number(process.env.PG_POOL_MAX);
   const adapter = new PrismaPg({
     connectionString: process.env.DATABASE_URL!,
+    ...(poolMax > 0 ? { max: poolMax } : {}),
   });
 
   return new PrismaClient({

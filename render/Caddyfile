@@ -1,0 +1,26 @@
+# Production gateway used when the whole stack runs in a single container
+# (e.g. Render free web service). TLS is terminated by the platform, so this
+# listener is plain HTTP on $PORT.
+{
+	admin off
+}
+
+:{$PORT:10000} {
+	encode zstd gzip
+
+	route {
+		@api path /api/v1/*
+		handle @api {
+			reverse_proxy 127.0.0.1:3001
+		}
+
+		@ws path /ws /ws/*
+		handle @ws {
+			reverse_proxy 127.0.0.1:3002
+		}
+
+		handle {
+			reverse_proxy 127.0.0.1:3000
+		}
+	}
+}

@@ -18,8 +18,6 @@ const ACTION_PATH: Record<EmailType, string> = {
   [EmailType.RESET]: "/resetpass",
 };
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 export const sendEmail = async ({
   email,
   emailType,
@@ -30,6 +28,11 @@ export const sendEmail = async ({
   userId: string;
 }) => {
   try {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+      throw new Error("Email sending failed");
+    }
+    const resend = new Resend(apiKey);
     const rawToken = crypto.randomBytes(32).toString("hex");
 
     const hashedToken = crypto

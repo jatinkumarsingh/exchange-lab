@@ -1,0 +1,14 @@
+name: Keep Render service awake
+
+on:
+  schedule:
+    # Render free web services spin down after 15 minutes without traffic.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping health endpoint
+        run: curl -fsS --max-time 40 https://xchg-exchange-lab.onrender.com/api/health

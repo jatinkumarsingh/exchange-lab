@@ -1,0 +1,32 @@
+# Render Blueprint for the single-container deployment (optional).
+# The live service was created from the Render dashboard; this file lets you
+# recreate it. Set DATABASE_URL to a Postgres connection string when prompted.
+services:
+  - type: web
+    name: xchg-exchange-lab
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: NEXTAUTH_URL
+        value: https://xchg-exchange-lab.onrender.com
+      - key: NEXT_PUBLIC_BASE_URL
+        value: https://xchg-exchange-lab.onrender.com
+      - key: NEXT_PUBLIC_REST_API_URL
+        value: https://xchg-exchange-lab.onrender.com/api/v1
+      - key: NEXT_PUBLIC_WS_BASE_URL
+        value: wss://xchg-exchange-lab.onrender.com/ws
+      - key: NEXT_PUBLIC_BACKEND
+        value: /api/
+      - key: NEXTAUTH_SECRET
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PG_POOL_MAX
+        value: "2"
