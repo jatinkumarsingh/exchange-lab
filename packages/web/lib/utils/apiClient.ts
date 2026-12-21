@@ -92,7 +92,14 @@ export async function getKlines(
     },
   });
 
-  return data.sort((a, b) => Number(a.end) - Number(b.end));
+  // API returns `time` in epoch seconds (see shared KLine shape used by the
+  // charts). Sort by that, falling back to `end`/`start` for older shapes.
+  type KLineWithTime = KLine & { time?: number | string };
+  return data.sort(
+    (a, b) =>
+      Number((a as KLineWithTime).time ?? a.end) -
+      Number((b as KLineWithTime).time ?? b.end),
+  );
 }
 
 // Added placeOrder without touching the original Axios config

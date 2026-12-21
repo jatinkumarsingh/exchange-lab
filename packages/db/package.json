@@ -13,6 +13,7 @@
     "test": "node test.js",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
+    "db:seed-history": "node seed-market-history.mjs",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio"
   },

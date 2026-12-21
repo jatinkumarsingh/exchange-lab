@@ -42,17 +42,26 @@ klineRouter.get("/", async (req, res) => {
     // Never let the pg driver hand back a `timestamp without time zone`
     // as a JS Date — it interprets it in the server's LOCAL timezone,
     // not UTC, which silently shifts/duplicates bucket times.
+    // Select the most recent candles in the range, then return them in
+    // ascending time order. Taking LIMIT before ordering DESC avoids the old
+    // bug where wide ranges (e.g. 3 days of 1m candles = 4320 buckets) were
+    // truncated to the OLDEST 1000 candles, leaving charts stale/missing.
     const rows = await prisma.$queryRawUnsafe<any[]>(
       `
-      SELECT
-        EXTRACT(EPOCH FROM bucket) AS time_sec,
-        open, high, low, close, volume
-      FROM ${config.table}
-      WHERE market = $1
-        AND bucket >= to_timestamp($2 / 1000.0)
-        AND bucket <= to_timestamp($3 / 1000.0)
-      ORDER BY bucket ASC
-      LIMIT 1000
+      SELECT time_sec, open, high, low, close, volume
+      FROM (
+        SELECT
+          EXTRACT(EPOCH FROM bucket) AS time_sec,
+          open, high, low, close, volume,
+          bucket
+        FROM ${config.table}
+        WHERE market = $1
+          AND bucket >= to_timestamp($2 / 1000.0)
+          AND bucket <= to_timestamp($3 / 1000.0)
+        ORDER BY bucket DESC
+        LIMIT 5000
+      ) recent
+      ORDER BY recent.bucket ASC
       `,
       symbol,
       startMs,
