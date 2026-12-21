@@ -24,6 +24,7 @@ Files used:
 - `render/start.sh` — starts Redis, runs `prisma db push` + creates kline views, launches every service and Caddy on `$PORT`.
 - `render/Caddyfile` — routes `/api/v1/*` → API, `/ws*` → WebSocket server, everything else → Next.js.
 - `packages/db/render-init.mjs` — creates plain Postgres views (`klines_1m`, `klines_1h`, `klines_1d`, `klines_1w`) because Render Postgres does not include TimescaleDB continuous aggregates.
+- `packages/db/seed-market-history.mjs` — on first start against an empty database, inserts deterministic historical trades for `RIL_INR`, `TATA_INR` and `SOL_INR` so charts, tickers and sparklines render immediately. It skips any market that already has seeded rows (`seed-*` IDs), so it is safe on every restart.
 - `render.yaml` — optional Render Blueprint for recreating the service.
 - `.github/workflows/keepalive.yml` — pings `/api/health` every 5 minutes so the free service does not spin down after 15 minutes of inactivity.
 
