@@ -1,0 +1,24 @@
+# Production reverse proxy for Exchange-Lab.
+# Caddy obtains and renews TLS certificates for {$DOMAIN} automatically.
+# Routes mirror nginx-sites.conf:
+#   /api/auth/* -> Next.js (NextAuth)
+#   /api/*      -> Express API
+#   /ws*        -> WebSocket server
+#   everything else -> Next.js web app
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	route {
+		@auth path /api/auth/*
+		reverse_proxy @auth web:3000
+
+		@api path /api/*
+		reverse_proxy @api api:3001
+
+		@ws path /ws /ws/*
+		reverse_proxy @ws ws:3002
+
+		reverse_proxy web:3000
+	}
+}
