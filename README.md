@@ -229,9 +229,15 @@ docker compose build && docker compose up -d
 
 ## Deployment
 
-The live demo runs on a self-managed **Linux VM**, with services orchestrated via **Docker Compose** and **Nginx** as the single public-facing reverse proxy (`nginx-sites.conf`, `nginx-upstream.conf`).
+The live demo runs on a self-managed **Linux VM**, with services orchestrated via **Docker Compose**. See **[DEPLOY.md](./DEPLOY.md)** for the step-by-step production guide.
 
-Nginx handles routing to the correct internal service, TLS termination, and upgrading/proxying WebSocket connections through to the `ws` service. Internal service ports are never exposed directly to the internet.
+The recommended production setup adds Caddy (`Caddyfile`, `docker-compose.prod.yml`) as the single public entrypoint. Caddy terminates TLS automatically, routes `/api/auth/*` and `/` to Next.js, `/api/*` to the Express API, and upgrades `/ws*` to the WebSocket service. Internal service ports are never exposed directly to the internet.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+The original Nginx configuration (`nginx-sites.conf`, `nginx-upstream.conf`) is still included for self-managed Nginx setups.
 
 ## Performance
 

@@ -2,7 +2,7 @@ import { WebSocketServer } from "ws";
 import { UserManager } from "./userManager.js";
 import { SubscriptionManager } from "./subscriptionManager.js";
 
-const port = 3002;
+const port = Number(process.env.PORT) || 3002;
 const wss = new WebSocketServer({ port });
 console.log(`WS Live on ${port}`);
 
