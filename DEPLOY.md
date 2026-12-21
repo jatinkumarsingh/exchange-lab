@@ -1,14 +1,83 @@
 # Deploying Exchange-Lab
 
-The recommended production setup is a **single Linux VM** running the existing Docker Compose stack with **Caddy** as the public reverse proxy. Caddy terminates TLS (Let's Encrypt, auto-renewed), proxies WebSocket upgrades, and mirrors the Nginx routing in `nginx-sites.conf`.
+Two deployment paths are supported:
 
-## Why a VM instead of Vercel or Render?
+- **Render (single container, live now):** `https://xchg-exchange-lab.onrender.com` — cheapest/fastest to get online; runs the whole stack in one free web service with a managed Postgres database.
+- **Self-managed Linux VM (recommended for production):** Docker Compose stack with TimescaleDB and **Caddy** as the reverse proxy. Full features, persistent local data, no cold starts.
+
+## Platform comparison
 
 | Platform | Verdict |
 | --- | --- |
 | **Vercel** | Not suitable for the full stack. `packages/web` (Next.js) fits, but the Express API, WebSocket server, in-memory matching engine, and ledger worker are long-running stateful processes. Vercel Functions can't host those, and the app still needs Redis + PostgreSQL/TimescaleDB. |
-| **Render** | Possible, but needs 5 separate services (web, api, ws, engine, ledger worker) + Render Postgres + Render Key Value. Background workers have no free tier, free web services spin down and would reset the in-memory order book, and Render's managed Postgres only offers Apache-licensed TimescaleDB features while the migrations use continuous aggregates (a community feature). Realistic cost: roughly $40–50+/month. |
-| **Single VM + Docker Compose + Caddy** | Cheapest (~$5–10/month), closest to the repo's existing setup, and keeps all services on one private Docker network. This is what this guide sets up. |
+| **Render (5 separate services)** | Possible, but needs 5 services (web, api, ws, engine, ledger worker) + Render Postgres + Key Value. Background workers have no free tier, so a realistic cost is ~$40–50+/month. |
+| **Render (single free container)** | `render/Dockerfile` bundles Redis, Postgres schema sync, API, engine, ledger worker, WS, Next.js and Caddy into one free web service with a free Render Postgres. Great for a portfolio demo; see limitations below. |
+| **Single VM + Docker Compose + Caddy** | Cheapest full-featured production setup (~$5–10/month), keeps TimescaleDB continuous aggregates, and all services on one private Docker network. |
+
+---
+
+# Option A — Render (single free web service)
+
+Files used:
+
+- `render/Dockerfile` — builds all workspaces and the runtime image (Node 22 + Redis + Caddy).
+- `render/start.sh` — starts Redis, runs `prisma db push` + creates kline views, launches every service and Caddy on `$PORT`.
+- `render/Caddyfile` — routes `/api/v1/*` → API, `/ws*` → WebSocket server, everything else → Next.js.
+- `packages/db/render-init.mjs` — creates plain Postgres views (`klines_1m`, `klines_1h`, `klines_1d`, `klines_1w`) because Render Postgres does not include TimescaleDB continuous aggregates.
+- `render.yaml` — optional Render Blueprint for recreating the service.
+- `.github/workflows/keepalive.yml` — pings `/api/health` every 5 minutes so the free service does not spin down after 15 minutes of inactivity.
+
+### Environment variables (Render dashboard)
+
+| Key | Value |
+| --- | --- |
+| `DATABASE_URL` | External Database URL from Render Postgres (append `?sslmode=require`) |
+| `NEXTAUTH_URL` | `https://<service>.onrender.com` |
+| `NEXT_PUBLIC_BASE_URL` | `https://<service>.onrender.com` |
+| `NEXT_PUBLIC_REST_API_URL` | `https://<service>.onrender.com/api/v1` |
+| `NEXT_PUBLIC_WS_BASE_URL` | `wss://<service>.onrender.com/ws` |
+| `NEXT_PUBLIC_BACKEND` | `/api/` |
+| `NEXTAUTH_SECRET` | random secret (`openssl rand -hex 32`) |
+| `JWT_SECRET` | random secret (`openssl rand -hex 32`) |
+| `PG_POOL_MAX` | `2` (keeps Prisma connection pools small) |
+| `RESEND_API_KEY`, `GITHUB_ID`, `GITHUB_SECRET` | optional — verification/password-reset emails and GitHub login stay disabled without them |
+
+`NEXT_PUBLIC_*` values are baked into the Next.js bundle at build time; after changing them, trigger a manual deploy/rebuild in Render.
+
+### Deploy steps
+
+1. Create a Render **Postgres** instance (free plan works) and copy its **External Database URL**; append `?sslmode=require`.
+2. In Render, **New → Web Service → Public Git Repository**, enter `https://github.com/jatinkumarsingh/exchange-lab`.
+3. Set:
+   - Runtime: **Docker**
+   - Dockerfile Path: `./render/Dockerfile`
+   - Branch: `main`
+   - Region: `Oregon`
+   - Instance Type: **Free**
+   - Health Check Path: `/api/health`
+   - Environment variables from the table above (paste all at once with **Add from .env**).
+4. Click **Deploy**. Render builds the image and starts the stack; the URL is shown when the deploy finishes.
+5. Verify:
+   - `GET https://<service>.onrender.com/api/health` → `{"Health":"Server is Running"}`
+   - `GET https://<service>.onrender.com/api/v1/tickers` → JSON
+   - Sign up, place an order, and check the chart/order book update live.
+
+### Free-tier limitations
+
+- Free web services **spin down after 15 minutes without traffic** and cold-start in ~50 seconds. The keep-alive workflow prevents this while GitHub Actions is enabled. Workspace free instance hours are capped at **750 hours/month**.
+- **Render's free Postgres expires after 30 days** (the current one expires 2027-01-20). Upgrade the database to a paid plan, or point `DATABASE_URL` at a free long-lived Postgres such as Neon and redeploy; the schema/view setup runs automatically at startup.
+- 0.1 CPU / 512 MB RAM: fine for a demo, slow under load. Upgrade the Render instance for real traffic.
+- Plain Postgres views replace TimescaleDB continuous aggregates; queries aggregate over the `trades` table directly.
+
+### Updating the Render deployment
+
+Push to `main` (or run **Manual Deploy** in Render). Startup runs `prisma db push` and recreates the kline views automatically.
+
+---
+
+# Option B — Self-managed Linux VM (full production setup)
+
+Recommended production setup: a **single Linux VM** running the existing Docker Compose stack with **Caddy** as the public reverse proxy. Caddy terminates TLS (Let's Encrypt, auto-renewed), proxies WebSocket upgrades, and mirrors the Nginx routing in `nginx-sites.conf`.
 
 ## What you need
 

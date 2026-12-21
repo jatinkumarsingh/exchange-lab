@@ -7,7 +7,7 @@ A production-inspired centralized exchange simulator - custodial order matching,
   </p>
 
   <p>
-    <a href="https://xchg.viveksahu.com"><b>Live Demo</b></a> ·
+    <a href="https://xchg-exchange-lab.onrender.com"><b>Live Demo</b></a> ·
     <a href="#architecture"><b>Architecture</b></a> ·
     <a href="#getting-started"><b>Getting Started</b></a>
   </p>
@@ -74,7 +74,7 @@ A production-inspired centralized exchange simulator - custodial order matching,
 
 The hosted demo gives every visitor a virtual ₹50,000 balance, no signup required to browse, and no real money involved - the point is to practice against realistic order matching and slippage, not to risk anything.
 
-Live markets: **RIL/INR** ([trade now](https://xchg.viveksahu.com/trade/RIL_INR)) · **TATA/INR** · **SOL/INR**
+Live markets: **RIL/INR** ([trade now](https://xchg-exchange-lab.onrender.com/trade/RIL_INR)) · **TATA/INR** · **SOL/INR**
 
 ## Each terminal includes a live price ticker (24H high/low, volume), candlestick charts across four timeframes, limit and market order types, a live order book, a trade tape, and portfolio/wallet tracking once logged in.
 
@@ -229,9 +229,9 @@ docker compose build && docker compose up -d
 
 ## Deployment
 
-The live demo runs on a self-managed **Linux VM**, with services orchestrated via **Docker Compose**. See **[DEPLOY.md](./DEPLOY.md)** for the step-by-step production guide.
+The live demo at **[xchg-exchange-lab.onrender.com](https://xchg-exchange-lab.onrender.com)** runs the full stack inside a single Render web service (`render/Dockerfile`, `render/start.sh`, `render/Caddyfile`) backed by Render Postgres. See **[DEPLOY.md](./DEPLOY.md)** for the Render guide and the self-managed VM option.
 
-The recommended production setup adds Caddy (`Caddyfile`, `docker-compose.prod.yml`) as the single public entrypoint. Caddy terminates TLS automatically, routes `/api/auth/*` and `/` to Next.js, `/api/*` to the Express API, and upgrades `/ws*` to the WebSocket service. Internal service ports are never exposed directly to the internet.
+For a full-featured production deployment (TimescaleDB continuous aggregates, no cold starts), the repo also includes a one-VM Docker Compose setup with Caddy (`Caddyfile`, `docker-compose.prod.yml`, `deploy/bootstrap.sh`). Caddy is the single public entrypoint on 80/443, terminates TLS automatically, routes `/api/auth/*` and `/` to Next.js, `/api/*` to the Express API, and upgrades `/ws*` to the WebSocket service. Internal service ports are never exposed directly to the internet.
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build

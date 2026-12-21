@@ -1,6 +1,10 @@
 # Production gateway used when the whole stack runs in a single container
 # (e.g. Render free web service). TLS is terminated by the platform, so this
 # listener is plain HTTP on $PORT.
+{
+	admin off
+}
+
 :{$PORT:10000} {
 	encode zstd gzip
 
